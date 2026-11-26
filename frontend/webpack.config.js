@@ -1,3 +1,5 @@
+const path = require("path");
+
 module.exports = {
   entry: "./src/main.js",
   output: {
@@ -12,6 +14,16 @@ module.exports = {
         exclude: /node-modules/,
         use: ["babel-loader"],
       },
+      {
+        test: /\.css$/i,
+        use: ["style-loader", "css-loader", "postcss-loader"],
+      },
     ],
+  },
+  resolve: {
+    extensions: [".js", ".jsx"],
+    alias: {
+      "@": path.resolve(__dirname, "src"),
+    },
   },
 };

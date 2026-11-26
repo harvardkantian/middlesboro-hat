@@ -1,5 +1,5 @@
 import { Container } from "@mui/material";
-import Tabs from "../components/Tabs";
+import Tabs from "../components/TabsNew";
 import Dropdown from "../components/Dropdown";
 import SubjectList from "../components/SubjectList";
 import { useEffect, useState } from "react";

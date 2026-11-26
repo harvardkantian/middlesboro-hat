@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Dropdown from "./components/Dropdown";
 import UploadModal from "./components/UploadModal";
 import Tabs from "./components/Tabs";
+import "../static/assets/css/index.css";
 import {
   BrowserRouter,
   Link,
