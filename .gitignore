@@ -6,3 +6,5 @@ __pycache__/
 .env
 # frontend/static/index.js
 frontend/static/index.js
+
+package_lock.json
