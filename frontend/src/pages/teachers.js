@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { PersonAdd } from "@mui/icons-material";
 import AddEditTeacher from "../components/AddEditTeacher";
-import Tabs from "../components/Tabs";
+import Tabs from "../components/TabsNew";
 import { useRequest } from "../hooks/useRequest";
 import { useSelector } from "react-redux";
 
