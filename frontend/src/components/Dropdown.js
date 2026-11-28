@@ -46,19 +46,10 @@ const Dropdown = () => {
     const mapsubs = (profile?.subjects || [null]).map((sub) => sub.subject.sub);
     console.log(1211, 1, profile, profile.subjects, mapsubs);
     if (
-      mapsubs.includes("PE") ||
-      mapsubs.includes("Yoga") ||
-      mapsubs.includes("NSS") ||
-      mapsubs.includes("MA")
+      ["PE", "Yoga", "NSS", "MA", "Art", "Music", "ATL", "WE", "Comp"]
+        .some((subjectName) => mapsubs.includes(subjectName))
     ) {
-      console.log(1211, 2, mapsubs);
-      setExam("SP");
-    } else if (
-      mapsubs.includes("WE") ||
-      mapsubs.includes("ATL") ||
-      mapsubs.includes("Comp")
-    ) {
-      setExam("SP");
+      setExam("MT");
     }
   }, [profile]);
   const subjects = [
@@ -94,12 +85,21 @@ const Dropdown = () => {
     ),
     [profile, classValue],
   );
+  const periodicTest = String(exam || "").startsWith("PT");
+  const coScholasticSubjectCodes = new Set([
+    "PE", "Yoga", "NSS", "MA", "Art", "Music", "ATL", "WE", "Comp",
+  ]);
+  const subjectsForExam = periodicTest
+    ? filteredSubjects.filter(
+        (item) => !coScholasticSubjectCodes.has(item.subject?.sub),
+      )
+    : filteredSubjects;
   const canSelectAll =
     profile?.class_tr?.division?.toUpperCase() === classValue?.toUpperCase();
   const allSubjectOption = { subject: { sub: "ALL" } };
   const subjectOptions = canSelectAll
-    ? [allSubjectOption, ...filteredSubjects]
-    : filteredSubjects;
+    ? [allSubjectOption, ...subjectsForExam]
+    : subjectsForExam;
   const subjectIsAvailable = subjectOptions.some(
     (option) => JSON.stringify(option) === JSON.stringify(subject),
   );
@@ -207,7 +207,6 @@ const Dropdown = () => {
             <MenuItem value={"MT"}>MidTerms</MenuItem>
             <MenuItem value={"PB1"}>Pre-Board 1</MenuItem>
             <MenuItem value={"PB2"}>Pre-Board 2</MenuItem>
-            <MenuItem value={"SP"}>Sports Evaluation</MenuItem>
           </Select>
         </FormControl>
         {profile.role != "Administrator" && (
@@ -224,7 +223,7 @@ const Dropdown = () => {
                   ALL
                 </MenuItem>
               )}
-              {filteredSubjects.map((sub) => (
+              {subjectsForExam.map((sub) => (
                 <MenuItem value={JSON.stringify(sub)}>
                   {sub.subject.sub}
                 </MenuItem>

@@ -27,6 +27,12 @@ import {
   StudentSelectionProvider,
   sortStudentsByRollNo,
 } from "./StudentSelection";
+
+const sportsEvaluationSubjects = [
+  "PE", "Yoga", "NSS", "MA", "Art", "Music", "ATL", "WE", "Comp",
+];
+const getMarksExam = (exam, subject) =>
+  exam === "MT" && sportsEvaluationSubjects.includes(subject) ? "SP" : exam;
 import { useNavigate } from "react-router";
 
 // export const StudentListConsolidated_ = ({
@@ -142,10 +148,11 @@ export const StudentListPEViewing = ({
 }) => {
   const profSubject = useSelector((state) => state.subject.subject);
   const subjectCode = profSubject?.subject?.sub;
+  const marksExam = getMarksExam(exam, subjectCode);
   const getStudentMark = (student) =>
     student.marks?.find(
       (mark) =>
-        mark.exam?.abbreviation === exam && mark.subject?.sub === subjectCode,
+        mark.exam?.abbreviation === marksExam && mark.subject?.sub === subjectCode,
     );
   const navigate = useNavigate();
   const [openSubjectModal, setOpenSubjectModal] = useState(false);
@@ -162,7 +169,7 @@ export const StudentListPEViewing = ({
     const subject = profSubject.subject.sub;
     const classeData = classe;
     navigate(
-      `/mk-ta?format=${format}&subject=${subject}&class=${classeData}&exam=${exam}`,
+      `/mk-ta?format=${format}&subject=${subject}&class=${classeData}&exam=${marksExam}`,
     );
   };
 
@@ -252,6 +259,7 @@ export const StudentListPEEditing = ({
 }) => {
   const { request } = useRequest();
   const profSubject = useSelector((state) => state.subject.subject);
+  const marksExam = getMarksExam(exam, profSubject?.subject?.sub);
   const maxMarks = 5;
 
   const navigate = useNavigate();
@@ -266,14 +274,14 @@ export const StudentListPEEditing = ({
     students.forEach((student) => {
       const mark = student.marks?.find(
         (m) =>
-          m.exam?.abbreviation === exam &&
+          m.exam?.abbreviation === marksExam &&
           m.subject?.sub === profSubject.subject.sub,
       );
 
       if (mark) {
         data[student.id] = {
           markId: mark.id,
-          exam,
+          exam: marksExam,
           subject: profSubject.subject.sub,
           score: mark.score,
           originalScore: mark.score,
@@ -287,7 +295,7 @@ export const StudentListPEEditing = ({
         if (
           draft &&
           draft.markId === data[studentId].markId &&
-          draft.exam === exam &&
+          draft.exam === marksExam &&
           draft.subject === profSubject.subject.sub &&
           draft.score !== draft.originalScore
         ) {
@@ -296,7 +304,7 @@ export const StudentListPEEditing = ({
       });
       return data;
     });
-  }, [students, exam, profSubject.subject.sub]);
+  }, [students, marksExam, profSubject.subject.sub]);
 
   const filteredStudents = sortStudentsByRollNo(students.filter(
     (student) => student.class_div?.division === classe,
@@ -381,7 +389,7 @@ export const StudentListPEEditing = ({
 
     await request("post", "/api/mark/update", {
       marks: changed,
-      exam,
+      exam: marksExam,
       subject: profSubject.subject,
     });
     const newStudentsReq = await request("get", "/api/student");
