@@ -483,6 +483,66 @@ class HandleStudentsSubjectList(APIView):
         return Response(serialize.data, status=status.HTTP_200_OK)
 
 
+class HandleStudentDetail(APIView):
+    scholastic_subjects = [
+        "Math", "English", "Hindi", "Sci", "French", "SS", "HS",
+        "Painting", "HC", "AI", "IT",
+    ]
+    scholastic_exams = ["PT1", "PT2", "PT3", "MT", "PB1", "PB2", "IMA", "IPO", "ISE"]
+
+    def patch(self, request, id):
+        try:
+            student = Student.objects.get(id=id)
+        except Student.DoesNotExist:
+            return Response({"Error": "Student not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        first_name = request.data.get("first_name", "").strip()
+        surname = request.data.get("surname", "").strip()
+        roll_no = request.data.get("roll_no")
+        subjects = request.data.get("subjects")
+        if not first_name or not surname or not isinstance(roll_no, int) or not isinstance(subjects, list):
+            return Response({"Error": "Enter valid student details and subjects."}, status=status.HTTP_400_BAD_REQUEST)
+
+        selected_subjects = set(subjects) | {"English", "SS"}
+        unknown_subjects = selected_subjects - set(self.scholastic_subjects)
+        if unknown_subjects:
+            return Response({"Error": "One or more subjects are invalid."}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            student.first_name = first_name
+            student.surname = surname
+            student.roll_no = roll_no
+            student.save(update_fields=["first_name", "surname", "roll_no"])
+
+            subject_map = {subject.sub: subject for subject in Subject.objects.filter(sub__in=self.scholastic_subjects)}
+            exam_map = {exam.abbreviation: exam for exam in Exam.objects.filter(abbreviation__in=self.scholastic_exams)}
+            for exam_code in self.scholastic_exams:
+                exam = exam_map.get(exam_code)
+                if not exam:
+                    continue
+                for subject_name in self.scholastic_subjects:
+                    subject = subject_map.get(subject_name)
+                    if not subject:
+                        continue
+                    enrolled = subject_name in selected_subjects
+                    mark, created = Mark.objects.get_or_create(
+                        student=student,
+                        exam=exam,
+                        subject=subject,
+                        defaults={"score": 1000 if enrolled else -1000},
+                    )
+                    if not created:
+                        if enrolled and mark.score == -1000:
+                            mark.score = 1000
+                            mark.save(update_fields=["score"])
+                        elif not enrolled and mark.score != -1000:
+                            mark.score = -1000
+                            mark.save(update_fields=["score"])
+
+        student = Student.objects.select_related("class_div").prefetch_related("marks__subject", "marks__exam").get(id=id)
+        return Response(StudentMarksSerializer(student).data, status=status.HTTP_200_OK)
+
+
 class HandleStudentUpdate(APIView):
     def patch(self, request):
         request_data = request.data

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState } from "react";
-import { Alert, Button, Checkbox, Stack } from "@mui/material";
+import { Alert, Box, Button, ButtonGroup, Checkbox, Stack } from "@mui/material";
 import { useRequest } from "../hooks/useRequest";
+import { StudentFormDialog } from "./AddStudent";
 
 const StudentSelectionContext = createContext(null);
 
@@ -10,6 +11,7 @@ export const sortStudentsByRollNo = (students) =>
 export function StudentSelectionProvider({ students, setStudents, children }) {
   const [selectedIds, setSelectedIds] = useState([]);
   const [deleteError, setDeleteError] = useState("");
+  const [editingStudentId, setEditingStudentId] = useState(null);
   const { request, isLoading } = useRequest();
 
   const toggleStudent = (studentId, checked) => {
@@ -41,24 +43,50 @@ export function StudentSelectionProvider({ students, setStudents, children }) {
     }
   };
 
+  const editingStudent = students.find((student) => student.id === editingStudentId);
+  const saveStudent = (updatedStudent) => {
+    setStudents((current) =>
+      current.map((student) => student.id === updatedStudent.id ? updatedStudent : student),
+    );
+    setEditingStudentId(null);
+    setSelectedIds([]);
+  };
+
   return (
     <StudentSelectionContext.Provider
       value={{ selectedIds, toggleStudent, toggleStudents, deleteSelected, isLoading }}
     >
-      <Stack spacing={1} sx={{ mb: 1 }}>
+      <Stack spacing={1} sx={{ mb: 1, minHeight: 48 }}>
         {deleteError && <Alert severity="error">{deleteError}</Alert>}
-        {selectedIds.length > 0 && (
-          <Button
-            variant="contained"
-            color="error"
-            onClick={deleteSelected}
-            disabled={isLoading}
-            sx={{ alignSelf: "flex-start" }}
-          >
-            {isLoading ? "Deleting…" : `Delete Selected (${selectedIds.length})`}
-          </Button>
-        )}
+        <Box sx={{ display: "flex", justifyContent: "flex-end", minHeight: 36 }}>
+          {selectedIds.length > 0 && (
+            <ButtonGroup variant="outlined" size="small" aria-label="Selected student actions">
+            {selectedIds.length === 1 && (
+              <Button
+                onClick={() => setEditingStudentId(selectedIds[0])}
+              >
+                Edit Student
+              </Button>
+            )}
+            <Button
+              color="error"
+              onClick={deleteSelected}
+              disabled={isLoading}
+            >
+              {isLoading ? "Deleting…" : `Delete Selected (${selectedIds.length})`}
+            </Button>
+            </ButtonGroup>
+          )}
+        </Box>
       </Stack>
+      {editingStudent && (
+        <StudentFormDialog
+          open
+          student={editingStudent}
+          onClose={() => setEditingStudentId(null)}
+          onSaved={saveStudent}
+        />
+      )}
       {children}
     </StudentSelectionContext.Provider>
   );
