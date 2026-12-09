@@ -1,3 +1,4 @@
+import { isCombinedClass, isStudentInClass } from "../libs/classes";
 import {
   Alert,
   Button,
@@ -85,7 +86,7 @@ export const StudentListConsolidatedPT_ = ({
     "IT",
   ];
   const visibleStudents = sortStudentsByRollNo(
-    students.filter((student) => student.class_div?.division === classe),
+    students.filter((student) => isStudentInClass(student, classe)),
   );
 
   return (
@@ -97,6 +98,7 @@ export const StudentListConsolidatedPT_ = ({
               <TableCell padding="checkbox">
                 <StudentSelectAllCheckbox students={visibleStudents} />
               </TableCell>
+              {isCombinedClass(classe) && <TableCell align="center">Class</TableCell>}
               <TableCell align="center">R No</TableCell>
               <TableCell align="left">Surname</TableCell>
               <TableCell align="left">First Name</TableCell>
@@ -120,9 +122,7 @@ export const StudentListConsolidatedPT_ = ({
               profile.role,
               exam,
               classe,
-              students.filter(
-                (student) => student.class_div.division == classe,
-              ),
+              students.filter((student) => isStudentInClass(student, classe)),
             )}
 
             {visibleStudents.map((student) => (
@@ -133,6 +133,9 @@ export const StudentListConsolidatedPT_ = ({
                 <TableCell padding="checkbox">
                   <StudentSelectionCheckbox studentId={student.id} />
                 </TableCell>
+                {isCombinedClass(classe) && (
+                  <TableCell align="center">{student.class_div?.grade}{student.class_div?.division}</TableCell>
+                )}
                 <TableCell align="center">{student.roll_no}</TableCell>
                 <TableCell align="left">{student.first_name}</TableCell>
                 <TableCell align="left">{student.surname}</TableCell>
@@ -197,6 +200,7 @@ const StudentListConsolidatedPB_Legacy = ({
         <Table sx={{ minWidth: 650 }} aria-label="simple table">
           <TableHead>
             <TableRow>
+              {isCombinedClass(classe) && <TableCell align="center">Class</TableCell>}
               <TableCell align="center">R No</TableCell>
               <TableCell align="left">Surname</TableCell>
               <TableCell align="left">First Name</TableCell>
@@ -244,17 +248,18 @@ const StudentListConsolidatedPB_Legacy = ({
               profile.role,
               exam,
               classe,
-              students.filter(
-                (student) => student.class_div.division == classe,
-              ),
+              students.filter((student) => isStudentInClass(student, classe)),
             )}
 
             {students
-              .filter((student) => student.class_div.division === classe)
+              .filter((student) => isStudentInClass(student, classe))
               .map((student) => (
                 <TableRow
                   sx={{ "&:last-child td, &:last-child th": { border: 0 } }}
                 >
+                  {isCombinedClass(classe) && (
+                    <TableCell align="center">{student.class_div?.grade}{student.class_div?.division}</TableCell>
+                  )}
                   <TableCell align="center">{student.roll_no}</TableCell>
                   <TableCell align="left">{student.first_name}</TableCell>
                   <TableCell align="left">{student.surname}</TableCell>
@@ -359,7 +364,7 @@ export const StudentListConsolidatedPB_ = ({
     "IT",
   ];
   const visibleStudents = sortStudentsByRollNo(
-    students.filter((student) => student.class_div?.division === classe),
+    students.filter((student) => isStudentInClass(student, classe)),
   );
 
   return (
@@ -371,6 +376,7 @@ export const StudentListConsolidatedPB_ = ({
               <TableCell padding="checkbox" rowSpan={2}>
                 <StudentSelectAllCheckbox students={visibleStudents} />
               </TableCell>
+              {isCombinedClass(classe) && <TableCell align="center">Class</TableCell>}
               <TableCell align="center">R No</TableCell>
               <TableCell align="left">Surname</TableCell>
               <TableCell align="left">First Name</TableCell>
@@ -418,9 +424,7 @@ export const StudentListConsolidatedPB_ = ({
               profile.role,
               exam,
               classe,
-              students.filter(
-                (student) => student.class_div.division == classe,
-              ),
+              students.filter((student) => isStudentInClass(student, classe)),
             )}
 
             {visibleStudents.map((student) => (
@@ -431,6 +435,9 @@ export const StudentListConsolidatedPB_ = ({
                 <TableCell padding="checkbox">
                   <StudentSelectionCheckbox studentId={student.id} />
                 </TableCell>
+                {isCombinedClass(classe) && (
+                  <TableCell align="center">{student.class_div?.grade}{student.class_div?.division}</TableCell>
+                )}
                 <TableCell align="center">{student.roll_no}</TableCell>
                 <TableCell align="left">{student.first_name}</TableCell>
                 <TableCell align="left">{student.surname}</TableCell>
@@ -626,7 +633,7 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
       : "—";
   };
   const visibleStudents = sortStudentsByRollNo(
-    students.filter((student) => student.class_div?.division === classe),
+    students.filter((student) => isStudentInClass(student, classe)),
   );
   const isClassTeacher = String(profile?.class_tr || "").replace("-", "") ===
     `${visibleStudents[0]?.class_div?.grade ?? ""}${classe ?? ""}`;
@@ -678,20 +685,51 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
         </>
       )}
       <TableContainer component={Paper}>
-        <Table sx={{ minWidth: 650 }} aria-label="MT consolidated marks">
+        <Table
+          sx={{
+            minWidth: 650,
+            "& thead th": { py: 0.5, px: 1, lineHeight: 1.3 },
+            "& tbody td": { py: 1 },
+            "& .subject-start": { borderLeft: "1px solid", borderLeftColor: "divider" },
+            "& .subject-end": { borderRight: "1px solid", borderRightColor: "divider" },
+          }}
+          aria-label="MT consolidated marks"
+        >
+          <colgroup>
+            <col />
+            {isCombinedClass(classe) && <col />}
+            <col />
+            <col />
+            <col />
+            {/* Discipline, every subject column and every co-scholastic column share one width */}
+            {Array.from(
+              {
+                length:
+                  1 +
+                  scholasticSubjects.length * 3 +
+                  groupedSubjects.reduce((sum, { subjects }) => sum + subjects.length + 1, 0),
+              },
+              (_, index) => (
+                <col key={index} style={{ width: 84, minWidth: 84 }} />
+              ),
+            )}
+          </colgroup>
           <TableHead>
             <TableRow>
-              <TableCell rowSpan={2} padding="checkbox">
+              <TableCell rowSpan={3} padding="checkbox">
                 <StudentSelectAllCheckbox students={visibleStudents} />
               </TableCell>
-              <TableCell rowSpan={2} align="center">
+              {isCombinedClass(classe) && (
+                <TableCell rowSpan={3} align="center">Class</TableCell>
+              )}
+              <TableCell rowSpan={3} align="center">
                 R No
               </TableCell>
-              <TableCell rowSpan={2}>Surname</TableCell>
-              <TableCell rowSpan={2}>First Name</TableCell>
+              <TableCell rowSpan={3}>Surname</TableCell>
+              <TableCell rowSpan={3}>First Name</TableCell>
               <TableCell rowSpan={3} align="center">Discipline/5</TableCell>
               {scholasticSubjects.map(({ subject }) => (
-                <TableCell key={subject} align="center" colSpan={3}>
+                <TableCell key={subject} className="subject-start subject-end" align="center" colSpan={3}>
                   Mid Term
                 </TableCell>
               ))}
@@ -707,7 +745,7 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
             </TableRow>
             <TableRow>
               {scholasticSubjects.map(({ subject }) => (
-                <TableCell key={subject} align="center" colSpan={3}>
+                <TableCell key={subject} className="subject-start subject-end" align="center" colSpan={3}>
                   {subject}
                 </TableCell>
               ))}
@@ -723,13 +761,13 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
             </TableRow>
             <TableRow>
               {scholasticSubjects.flatMap(({ subject, max }) => [
-                <TableCell key={`${subject}-raw`} align="center">
+                <TableCell key={`${subject}-raw`} className="subject-start" align="center">
                   Marks
                 </TableCell>,
                 <TableCell key={`${subject}-100`} align="center">
                   Marks/100
                 </TableCell>,
-                <TableCell key={`${subject}-grade`} align="center">
+                <TableCell key={`${subject}-grade`} className="subject-end" align="center">
                   Grade
                 </TableCell>,
               ])}
@@ -751,6 +789,9 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                 <TableCell padding="checkbox">
                   <StudentSelectionCheckbox studentId={student.id} />
                 </TableCell>
+                {isCombinedClass(classe) && (
+                  <TableCell align="center">{student.class_div?.grade}{student.class_div?.division}</TableCell>
+                )}
                 <TableCell align="center">{student.roll_no}</TableCell>
                 <TableCell>{student.first_name}</TableCell>
                 <TableCell>{student.surname}</TableCell>
@@ -776,6 +817,7 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                   return [
                     <TableCell
                       key={`${subject}-raw`}
+                      className="subject-start"
                       align="center"
                       sx={{ color: lowMark ? "error.main" : "inherit" }}
                     >
@@ -792,6 +834,7 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                     </TableCell>,
                     <TableCell
                       key={`${subject}-grade`}
+                      className="subject-end"
                       align="center"
                       sx={{ color: lowMark ? "error.main" : "inherit" }}
                     >
@@ -892,7 +935,7 @@ const StudentListAcademicViewing = ({
     setOpenSubjectModal(false);
   };
   const classStudents = sortStudentsByRollNo(
-    students.filter((student) => student.class_div?.division === classe),
+    students.filter((student) => isStudentInClass(student, classe)),
   );
   const visibleStudents = sortStudentsByRollNo(
     profile.role === "Administrator" || exam === "INT"
@@ -912,6 +955,7 @@ const StudentListAcademicViewing = ({
               <TableCell padding="checkbox">
                 <StudentSelectAllCheckbox students={visibleStudents} />
               </TableCell>
+              {isCombinedClass(classe) && <TableCell align="center">Class</TableCell>}
               <TableCell align="center">R No</TableCell>
               <TableCell align="left">Surname</TableCell>
               <TableCell align="left">First Name</TableCell>
@@ -925,9 +969,7 @@ const StudentListAcademicViewing = ({
               profile.role,
               exam,
               classe,
-              students.filter(
-                (student) => student.class_div.division == classe,
-              ),
+              students.filter((student) => isStudentInClass(student, classe)),
             )}
 
             {visibleStudents.map((student) => {
@@ -940,6 +982,9 @@ const StudentListAcademicViewing = ({
                   <TableCell padding="checkbox">
                     <StudentSelectionCheckbox studentId={student.id} />
                   </TableCell>
+                  {isCombinedClass(classe) && (
+                    <TableCell align="center">{student.class_div?.grade}{student.class_div?.division}</TableCell>
+                  )}
                   <TableCell align="center">{student.roll_no}</TableCell>
                   <TableCell align="left">{student.first_name}</TableCell>
                   <TableCell align="left">{student.surname}</TableCell>
@@ -1045,9 +1090,9 @@ const StudentListAcademicEditing = ({
 
   const filteredStudents = sortStudentsByRollNo(
     profile.role === "Administrator"
-      ? students.filter((st) => st.class_div.division === classe)
+      ? students.filter((st) => isStudentInClass(st, classe))
       : exam === "INT"
-        ? students.filter((st) => st.class_div.division === classe)
+        ? students.filter((st) => isStudentInClass(st, classe))
         : students.filter((student) => {
             const mark = student.marks.find(
               (m) =>
@@ -1056,7 +1101,7 @@ const StudentListAcademicEditing = ({
             );
 
             return (
-              student.class_div.division === classe &&
+              isStudentInClass(student, classe) &&
               mark &&
               mark.score !== -1000
             );
@@ -1165,6 +1210,7 @@ const StudentListAcademicEditing = ({
         <Table>
           <TableHead>
             <TableRow>
+              {isCombinedClass(classe) && <TableCell align="center">Class</TableCell>}
               <TableCell align="center">R No</TableCell>
               <TableCell>Surname</TableCell>
               <TableCell>First Name</TableCell>
@@ -1181,6 +1227,9 @@ const StudentListAcademicEditing = ({
 
               return (
                 <TableRow key={student.id}>
+                  {isCombinedClass(classe) && (
+                    <TableCell align="center">{student.class_div?.grade}{student.class_div?.division}</TableCell>
+                  )}
                   <TableCell align="center">{student.roll_no}</TableCell>
 
                   <TableCell>{student.first_name}</TableCell>

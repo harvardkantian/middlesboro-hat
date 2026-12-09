@@ -1,3 +1,4 @@
+import { COMBINED_CLASS, divisionInClass } from "../libs/classes";
 import {
   Button,
   FormControl,
@@ -41,7 +42,15 @@ const Dropdown = () => {
       const [grade, division] = String(profile.class_tr).split("-");
       if (grade && division) options.push({ value: division, label: `${grade}${division}` });
     }
-    return [...new Map(options.map((option) => [option.value, option])).values()];
+    const unique = [...new Map(options.map((option) => [option.value, option])).values()];
+    // Offer a combined 10ABC view when more than one of 10A/10B/10C is available.
+    const grade10Divisions = unique.filter(
+      (option) => option.label.startsWith("10") && ["A", "B", "C"].includes(option.value),
+    );
+    if (grade10Divisions.length > 1) {
+      unique.push({ value: COMBINED_CLASS, label: `10${COMBINED_CLASS}` });
+    }
+    return unique;
   }, [profile]);
   const classOptionsKey = classOptions.map((option) => option.value).join(",");
 
@@ -85,7 +94,7 @@ const Dropdown = () => {
 
   const filteredSubjects = useMemo(
     () => (profile?.subjects || []).filter((sub) =>
-      sub.classes?.some((cls) => cls.division === classValue),
+      sub.classes?.some((cls) => divisionInClass(cls.division, classValue)),
     ),
     [profile, classValue],
   );

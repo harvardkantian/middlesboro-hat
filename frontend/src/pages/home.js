@@ -10,6 +10,7 @@ import StudentList, {
 } from "../components/StudentList";
 import StudentListPE from "../components/StudentListPE";
 import AddStudent from "../components/AddStudent";
+import { isCombinedClass } from "../libs/classes";
 
 const Home = () => {
   const classe = useSelector((state) => state.class);
@@ -39,10 +40,12 @@ const Home = () => {
       <Tabs value="marktable" />
 
       <Dropdown />
-      <AddStudent
-        className={className}
-        onAdded={() => setStudentRefreshKey((key) => key + 1)}
-      />
+      {!isCombinedClass(classe) && (
+        <AddStudent
+          className={className}
+          onAdded={() => setStudentRefreshKey((key) => key + 1)}
+        />
+      )}
       {console.log(subject, "shtika")}
       {role == "Administrator" || subject == "ALL" ? (
         <StudentListConsolidated refreshKey={studentRefreshKey} />

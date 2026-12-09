@@ -1,3 +1,4 @@
+import { isCombinedClass, isStudentInClass } from "../libs/classes";
 import {
   Alert,
   Button,
@@ -85,7 +86,7 @@ import { useNavigate } from "react-router";
 //               exam,
 //               classe,
 //               students.filter(
-//                 (student) => student.class_div.division == classe,
+//                 (student) => isStudentInClass(student, classe),
 //               ),
 //             )}
 
@@ -176,9 +177,7 @@ export const StudentListPEViewing = ({
   const handleCloseSubjectModal = () => {
     setOpenSubjectModal(false);
   };
-  const visibleStudents = sortStudentsByRollNo(students.filter(
-    (student) => student.class_div?.division === classe,
-  ));
+  const visibleStudents = sortStudentsByRollNo(students.filter((student) => isStudentInClass(student, classe)));
   return (
     <>
       <TableContainer component={Paper}>
@@ -188,6 +187,7 @@ export const StudentListPEViewing = ({
               <TableCell padding="checkbox">
                 <StudentSelectAllCheckbox students={visibleStudents} />
               </TableCell>
+              {isCombinedClass(classe) && <TableCell align="center">Class</TableCell>}
               <TableCell align="center">R No</TableCell>
               <TableCell align="left">Surname</TableCell>
               <TableCell align="left">First Name</TableCell>
@@ -207,6 +207,9 @@ export const StudentListPEViewing = ({
                 <TableCell padding="checkbox">
                   <StudentSelectionCheckbox studentId={student.id} />
                 </TableCell>
+                {isCombinedClass(classe) && (
+                  <TableCell align="center">{student.class_div?.grade}{student.class_div?.division}</TableCell>
+                )}
                 <TableCell align="center">{student.roll_no}</TableCell>
                 <TableCell align="left">{student.first_name}</TableCell>
                 <TableCell align="left">{student.surname}</TableCell>
@@ -306,9 +309,7 @@ export const StudentListPEEditing = ({
     });
   }, [students, marksExam, profSubject.subject.sub]);
 
-  const filteredStudents = sortStudentsByRollNo(students.filter(
-    (student) => student.class_div?.division === classe,
-  ));
+  const filteredStudents = sortStudentsByRollNo(students.filter((student) => isStudentInClass(student, classe)));
 
   const handleAbsentChange = (studentId, checked) => {
     setEditedMarks((prev) => ({
@@ -412,6 +413,7 @@ export const StudentListPEEditing = ({
         <Table>
           <TableHead>
             <TableRow>
+              {isCombinedClass(classe) && <TableCell align="center">Class</TableCell>}
               <TableCell align="center">R No</TableCell>
               <TableCell>Surname</TableCell>
               <TableCell>First Name</TableCell>
@@ -426,6 +428,9 @@ export const StudentListPEEditing = ({
 
               return (
                 <TableRow key={student.id}>
+                  {isCombinedClass(classe) && (
+                    <TableCell align="center">{student.class_div?.grade}{student.class_div?.division}</TableCell>
+                  )}
                   <TableCell align="center">{student.roll_no}</TableCell>
 
                   <TableCell>{student.first_name}</TableCell>

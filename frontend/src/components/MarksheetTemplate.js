@@ -1,3 +1,4 @@
+import { isCombinedClass, isStudentInClass } from "../libs/classes";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -84,7 +85,7 @@ export default function MarksheetTemplate() {
 
   const students = useMemo(
     () => allStudents
-      .filter((student) => student.class_div?.division === classe)
+      .filter((student) => isStudentInClass(student, classe))
       .filter((student) => {
         if (format !== "individual") return true;
         const mark = student.marks?.find(
@@ -92,7 +93,12 @@ export default function MarksheetTemplate() {
         );
         return mark?.score !== -1000;
       })
-      .sort((a, b) => Number(a.roll_no) - Number(b.roll_no)),
+      .sort(
+        (a, b) =>
+          String(a.class_div?.division ?? "").localeCompare(
+            String(b.class_div?.division ?? ""),
+          ) || Number(a.roll_no) - Number(b.roll_no),
+      ),
     [allStudents, classe, exam, format, subject],
   );
 
@@ -145,6 +151,7 @@ export default function MarksheetTemplate() {
         .map((mark) => mark.subject?.sub) || []),
     );
     let ordered = subjectOrder.filter((sub) => available.has(sub));
+    if (isCombinedClass(classe)) return ordered;
     if (classe.endsWith("A")) ordered = ordered.filter((sub) => sub !== "French");
     if (["B", "C"].some((division) => classe.endsWith(division))) {
       ordered = ordered.filter((sub) => sub !== "Hindi");
@@ -182,6 +189,9 @@ export default function MarksheetTemplate() {
 
   const renderStudentIdentity = (student) => (
     <>
+      {isCombinedClass(classe) && (
+        <TableCell align="center">{student.class_div?.grade}{student.class_div?.division}</TableCell>
+      )}
       <TableCell align="center">{student.roll_no}</TableCell>
       <TableCell>{student.surname}</TableCell>
       <TableCell>{student.first_name}</TableCell>
@@ -192,6 +202,7 @@ export default function MarksheetTemplate() {
     <TableHead>
       {isScholasticConsolidated && (
         <TableRow>
+          {isCombinedClass(classe) && <TableCell rowSpan={2} align="center">Class</TableCell>}
           <TableCell rowSpan={2} align="center">Roll No</TableCell>
           <TableCell rowSpan={2}>Surname</TableCell>
           <TableCell rowSpan={2}>First Name</TableCell>
@@ -208,6 +219,7 @@ export default function MarksheetTemplate() {
       <TableRow>
         {!isScholasticConsolidated && (
           <>
+            {isCombinedClass(classe) && <TableCell align="center">Class</TableCell>}
             <TableCell align="center">Roll No</TableCell>
             <TableCell>Surname</TableCell>
             <TableCell>First Name</TableCell>
@@ -313,7 +325,7 @@ export default function MarksheetTemplate() {
   const coScholasticColumnCount = showCoScholastic
     ? coScholasticGroups.reduce((total, group) => total + group.subjects.length + 1, 0)
     : 0;
-  const columnCount = 3 + (format === "individual" ? (isPT ? 1 : 3) : isPT ? subjects.length : subjects.length * 3 + coScholasticColumnCount + 2);
+  const columnCount = (isCombinedClass(classe) ? 4 : 3) + (format === "individual" ? (isPT ? 1 : 3) : isPT ? subjects.length : subjects.length * 3 + coScholasticColumnCount + 2);
 
   if (isLoading) return <Typography sx={{ p: 2 }}>Loading marksheet…</Typography>;
   if (error) return <Typography color="error" sx={{ p: 2 }}>{String(error)}</Typography>;
@@ -344,7 +356,7 @@ export default function MarksheetTemplate() {
             minWidth: 650,
             borderCollapse: "collapse",
             "& th, & td": { border: "1px solid", borderColor: "divider", py: 1, px: 1.5 },
-            "& thead th": { bgcolor: "primary.main", color: "primary.contrastText", fontWeight: 700, whiteSpace: "nowrap" },
+            "& thead th": { bgcolor: "primary.main", color: "primary.contrastText", fontWeight: 700, whiteSpace: "nowrap", py: 0.5, lineHeight: 1.3 },
             "& tbody tr:nth-of-type(even)": { bgcolor: "action.hover" },
             "@media print": {
               minWidth: 0,

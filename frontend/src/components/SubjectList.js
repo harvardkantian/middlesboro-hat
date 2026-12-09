@@ -1,3 +1,4 @@
+import { divisionInClass, isStudentInClass } from "../libs/classes";
 import { DataGrid } from "@mui/x-data-grid";
 import { Button, ButtonGroup, Fade } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
@@ -757,17 +758,17 @@ const SubjectList = () => {
         classe,
         s.subject.sub,
         s.classes.map((c) => c.division),
-        s.classes.some((c) => c.division === classe),
+        s.classes.some((c) => divisionInClass(c.division, classe)),
       );
     });
     console.log(
       "ISHIDA",
       profile.subjects.filter((s) =>
-        s.classes.some((c) => c.division === classe),
+        s.classes.some((c) => divisionInClass(c.division, classe)),
       ),
     );
     const mapsubs = profile.subjects
-      .filter((s) => s.classes.some((c) => c.division === classe))
+      .filter((s) => s.classes.some((c) => divisionInClass(c.division, classe)))
       .map((s) => s.subject.sub);
     let matchedCols = [];
     let groupings = [];
@@ -866,7 +867,7 @@ const SubjectList = () => {
   }, []);
 
   useEffect(() => {
-    setRawStudents(allStudents.filter((a) => a.class_div.division == classe));
+    setRawStudents(allStudents.filter((a) => isStudentInClass(a, classe)));
   }, [classe, allStudents]);
 
   // Rank each subject across every class that offers it. Grades stay hidden
@@ -933,7 +934,7 @@ const SubjectList = () => {
     console.log("PROFILE SUBJECTS", profile.subjects);
     console.log("SELECTED CLASS", classe);
     const mapsubs = profile.subjects
-      .filter((s) => s.classes.some((c) => c.division === classe))
+      .filter((s) => s.classes.some((c) => divisionInClass(c.division, classe)))
       .map((s) => s.subject.sub);
     const finalStudentData = [];
 
@@ -1191,7 +1192,7 @@ const SubjectList = () => {
 
     if (exam === "INT") {
       const mapsubs = profile.subjects
-        .filter((s) => s.classes.some((c) => c.division === classe))
+        .filter((s) => s.classes.some((c) => divisionInClass(c.division, classe)))
         .map((s) => s.subject.sub);
       const updatedRow = { ...newRow };
 

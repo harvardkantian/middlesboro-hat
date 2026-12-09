@@ -6,7 +6,12 @@ import { StudentFormDialog } from "./AddStudent";
 const StudentSelectionContext = createContext(null);
 
 export const sortStudentsByRollNo = (students) =>
-  [...students].sort((a, b) => Number(a.roll_no) - Number(b.roll_no));
+  [...students].sort(
+    (a, b) =>
+      String(a.class_div?.division ?? "").localeCompare(
+        String(b.class_div?.division ?? ""),
+      ) || Number(a.roll_no) - Number(b.roll_no),
+  );
 
 export function StudentSelectionProvider({ students, setStudents, children }) {
   const [selectedIds, setSelectedIds] = useState([]);
