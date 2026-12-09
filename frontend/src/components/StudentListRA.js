@@ -49,9 +49,6 @@ export const getCoScholasticGrade = (average) => {
 };
 
 const EXAMS = [
-  { code: "PT1", label: "Periodic Test 1" },
-  { code: "PT2", label: "Periodic Test 2" },
-  { code: "PT3", label: "Periodic Test 3" },
   { code: "MT", label: "MidTerms" },
   { code: "PB1", label: "Pre-Board 1" },
   { code: "PB2", label: "Pre-Board 2" },
