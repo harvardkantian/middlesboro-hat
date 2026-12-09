@@ -727,7 +727,6 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
               </TableCell>
               <TableCell rowSpan={3}>Surname</TableCell>
               <TableCell rowSpan={3}>First Name</TableCell>
-              <TableCell rowSpan={3} align="center">Discipline/5</TableCell>
               {scholasticSubjects.map(({ subject }) => (
                 <TableCell key={subject} className="subject-start subject-end" align="center" colSpan={3}>
                   Mid Term
@@ -742,6 +741,7 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                   Co Scholastic Assessment
                 </TableCell>
               ))}
+              <TableCell rowSpan={3} align="center">Discipline/5</TableCell>
             </TableRow>
             <TableRow>
               {scholasticSubjects.map(({ subject }) => (
@@ -795,14 +795,6 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                 <TableCell align="center">{student.roll_no}</TableCell>
                 <TableCell>{student.first_name}</TableCell>
                 <TableCell>{student.surname}</TableCell>
-                <TableCell align="center">
-                  {isClassTeacher ? (
-                    <Select size="small" displayEmpty value={disciplineDrafts[student.id] ?? (Number(disciplineScore(student)) >= 1 && Number(disciplineScore(student)) <= 5 ? Number(disciplineScore(student)) : "")} onChange={(event) => setDisciplineDrafts((drafts) => ({ ...drafts, [student.id]: event.target.value }))}>
-                      <MenuItem value=""><em>Select</em></MenuItem>
-                      {[1, 2, 3, 4, 5].map((score) => <MenuItem key={score} value={score}>{score}</MenuItem>)}
-                    </Select>
-                  ) : printableScore(disciplineScore(student))}
-                </TableCell>
                 {scholasticSubjects.flatMap(({ subject, max }) => {
                   const score = getScore(student, subject);
                   const numericScore = Number(score);
@@ -873,6 +865,14 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                       : getCoScholasticGrade(average(student, subjects))}
                   </TableCell>,
                 ])}
+                <TableCell align="center">
+                  {isClassTeacher ? (
+                    <Select size="small" displayEmpty value={disciplineDrafts[student.id] ?? (Number(disciplineScore(student)) >= 1 && Number(disciplineScore(student)) <= 5 ? Number(disciplineScore(student)) : "")} onChange={(event) => setDisciplineDrafts((drafts) => ({ ...drafts, [student.id]: event.target.value }))}>
+                      <MenuItem value=""><em>Select</em></MenuItem>
+                      {[1, 2, 3, 4, 5].map((score) => <MenuItem key={score} value={score}>{score}</MenuItem>)}
+                    </Select>
+                  ) : printableScore(disciplineScore(student))}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

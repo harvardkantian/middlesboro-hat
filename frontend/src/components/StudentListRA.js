@@ -124,7 +124,7 @@ const analyseExam = (students, examCode, subject) => {
 
 export const StudentListRA = ({ students, exam, class: classe, subject }) => {
   const rows = useMemo(() => {
-    if (!subject) return [];
+    if (!subject || subject === "ALL") return [];
     const classStudents = students.filter((student) =>
       isStudentInClass(student, classe),
     );
@@ -161,6 +161,7 @@ export const StudentListRA = ({ students, exam, class: classe, subject }) => {
                   <TableCell align="center">{row.onRoll}</TableCell>
                   <TableCell align="center">{row.appeared}</TableCell>
                   <TableCell align="center">{row.passed}</TableCell>
+                  <TableCell align="center">{row.appeared - row.passed}</TableCell>
                   <TableCell align="center">{row.passPercent}</TableCell>
                   {row.bands.map((count, index) => (
                     <TableCell key={BANDS[index].label} align="center">
@@ -171,9 +172,11 @@ export const StudentListRA = ({ students, exam, class: classe, subject }) => {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={5 + BANDS.length} align="center">
+                <TableCell colSpan={6 + BANDS.length} align="center">
                   <Typography variant="body2" color="text.secondary">
-                    No marks entered for {subject || "this subject"} yet.
+                    {!subject || subject === "ALL"
+                      ? "Select a single subject to see its result analysis."
+                      : `No marks entered for ${subject} yet.`}
                   </Typography>
                 </TableCell>
               </TableRow>
@@ -181,7 +184,6 @@ export const StudentListRA = ({ students, exam, class: classe, subject }) => {
           </TableBody>
         </Table>
       </TableContainer>
-      <GenerateReportButton exam={exam} classe={classe} />
     </>
   );
 };

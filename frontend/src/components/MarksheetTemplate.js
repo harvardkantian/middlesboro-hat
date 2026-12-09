@@ -214,6 +214,7 @@ export default function MarksheetTemplate() {
           ))}
           <TableCell rowSpan={2} align="center">Total</TableCell>
           <TableCell rowSpan={2} align="center">Percentage</TableCell>
+          {showCoScholastic && <TableCell rowSpan={2} align="center">Discipline/5</TableCell>}
         </TableRow>
       )}
       <TableRow>
@@ -318,6 +319,9 @@ export default function MarksheetTemplate() {
         ])}
         <TableCell align="center">{total.toFixed(1)}</TableCell>
         <TableCell align="center">{totalPossible ? `${((total / totalPossible) * 100).toFixed(1)}%` : "—"}</TableCell>
+        {showCoScholastic && (
+          <TableCell align="center">{formatCoScholasticMark(scoreFor(student, "Discipline"))}</TableCell>
+        )}
       </>
     );
   };
@@ -325,7 +329,7 @@ export default function MarksheetTemplate() {
   const coScholasticColumnCount = showCoScholastic
     ? coScholasticGroups.reduce((total, group) => total + group.subjects.length + 1, 0)
     : 0;
-  const columnCount = (isCombinedClass(classe) ? 4 : 3) + (format === "individual" ? (isPT ? 1 : 3) : isPT ? subjects.length : subjects.length * 3 + coScholasticColumnCount + 2);
+  const columnCount = (isCombinedClass(classe) ? 4 : 3) + (format === "individual" ? (isPT ? 1 : 3) : isPT ? subjects.length : subjects.length * 3 + coScholasticColumnCount + 2 + (showCoScholastic ? 1 : 0));
 
   if (isLoading) return <Typography sx={{ p: 2 }}>Loading marksheet…</Typography>;
   if (error) return <Typography color="error" sx={{ p: 2 }}>{String(error)}</Typography>;

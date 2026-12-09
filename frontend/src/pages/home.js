@@ -9,6 +9,7 @@ import StudentList, {
   StudentListConsolidated,
 } from "../components/StudentList";
 import StudentListPE from "../components/StudentListPE";
+import StudentListRA from "../components/StudentListRA";
 import AddStudent from "../components/AddStudent";
 import { isCombinedClass } from "../libs/classes";
 
@@ -17,8 +18,19 @@ const Home = () => {
   const role = useSelector((state) => state.profile?.role);
   const profile = useSelector((state) => state.profile);
   const subject = useSelector((state) => state.subject?.subject?.subject?.sub);
+  const exam = useSelector((state) => state.exam?.exam);
   const [studentRefreshKey, setStudentRefreshKey] = useState(0);
-  const peSubjects = ["PE", "Yoga", "NSS", "MA", "Art", "Music", "ATL", "WE", "Comp"];
+  const peSubjects = [
+    "PE",
+    "Yoga",
+    "NSS",
+    "MA",
+    "Art",
+    "Music",
+    "ATL",
+    "WE",
+    "Comp",
+  ];
   const [params] = useSearchParams();
   const navigate = useNavigate();
   useEffect(() => {
@@ -47,7 +59,9 @@ const Home = () => {
         />
       )}
       {console.log(subject, "shtika")}
-      {role == "Administrator" || subject == "ALL" ? (
+      {exam === "RA" ? (
+        <StudentListRA refreshKey={studentRefreshKey} />
+      ) : role == "Administrator" || subject == "ALL" ? (
         <StudentListConsolidated refreshKey={studentRefreshKey} />
       ) : peSubjects.includes(subject) ? (
         <StudentListPE refreshKey={studentRefreshKey} />

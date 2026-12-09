@@ -222,6 +222,7 @@ const Dropdown = () => {
             <MenuItem value={"MT"}>MidTerms</MenuItem>
             <MenuItem value={"PB1"}>Pre-Board 1</MenuItem>
             <MenuItem value={"PB2"}>Pre-Board 2</MenuItem>
+            <MenuItem value={"RA"}>Result Analysis</MenuItem>
           </Select>
         </FormControl>
         {profile.role != "Administrator" && (
