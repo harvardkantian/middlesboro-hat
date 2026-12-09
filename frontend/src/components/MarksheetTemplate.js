@@ -15,6 +15,7 @@ import {
 } from "@mui/material";
 import { useRequest } from "../hooks/useRequest";
 import { getCoScholasticGrade } from "./coScholasticGrade";
+import { StudentListRA } from "./StudentListRA";
 
 const subjectOrder = [
   "Math", "English", "Hindi", "Sci", "French", "SS", "HS", "Painting", "HC", "AI", "IT",
@@ -333,6 +334,41 @@ export default function MarksheetTemplate() {
 
   if (isLoading) return <Typography sx={{ p: 2 }}>Loading marksheet…</Typography>;
   if (error) return <Typography color="error" sx={{ p: 2 }}>{String(error)}</Typography>;
+
+  if (format === "ra") {
+    return (
+      <Box className="marksheet-print-root" id="pdf-content" sx={{ p: { xs: 1, md: 3 }, maxWidth: "100%" }}>
+        <Typography className="marksheet-title" variant="h5" align="center" fontWeight={700}>
+          VIDYA VIKAS ACADEMY
+        </Typography>
+        <Typography className="marksheet-subtitle" variant="subtitle1" align="center" sx={{ mb: 2 }}>
+          {subject} Result Analysis Of Class 10{classe.toUpperCase()}
+        </Typography>
+        <StudentListRA
+          students={allStudents}
+          class={classe}
+          subject={subject}
+          showReportButton={false}
+          tableSx={{
+            borderCollapse: "collapse",
+            "& th, & td": { border: "1px solid", borderColor: "divider", py: 1, px: 1.5 },
+            "& thead th": { bgcolor: "primary.main", color: "primary.contrastText", fontWeight: 700, py: 0.5, lineHeight: 1.3 },
+            "@media print": {
+              minWidth: 0,
+              width: "100%",
+              fontSize: "9pt",
+              "& th, & td": { py: 0.4, px: 0.6, fontSize: "9pt" },
+              "& thead th": { printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" },
+            },
+          }}
+        />
+        <SignatureSection />
+        <Button className="marksheet-print-button remove-print" variant="contained" sx={{ mt: 3, "@media print": { display: "none" } }} onClick={() => window.print()}>
+          Print Result Analysis
+        </Button>
+      </Box>
+    );
+  }
 
   return (
     <Box className="marksheet-print-root" id="pdf-content" sx={{ p: { xs: 1, md: 3 }, maxWidth: "100%" }}>

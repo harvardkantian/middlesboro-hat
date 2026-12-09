@@ -16,13 +16,13 @@ import { useRequest } from "../hooks/useRequest";
 import { Newspaper } from "@mui/icons-material";
 import { useNavigate } from "react-router";
 
-const GenerateReportButton = ({ exam, classe }) => {
+const GenerateReportButton = ({ classe, subject }) => {
   const navigate = useNavigate();
   const query = new URLSearchParams({
-    format: "consolidated",
-    subject: "All",
+    format: "ra",
+    subject,
     class: classe,
-    exam,
+    exam: "RA",
   });
 
   return (
@@ -119,7 +119,14 @@ const analyseExam = (students, examCode, subject) => {
   };
 };
 
-export const StudentListRA = ({ students, exam, class: classe, subject }) => {
+
+export const StudentListRA = ({
+  students,
+  class: classe,
+  subject,
+  showReportButton = true,
+  tableSx,
+}) => {
   const rows = useMemo(() => {
     if (!subject || subject === "ALL") return [];
     const classStudents = students.filter((student) =>
@@ -133,8 +140,11 @@ export const StudentListRA = ({ students, exam, class: classe, subject }) => {
 
   return (
     <>
-      <TableContainer component={Paper}>
-        <Table sx={{ minWidth: 650 }} aria-label="result analysis">
+      <TableContainer
+        component={Paper}
+        sx={{ "@media print": { overflow: "visible", boxShadow: "none" } }}
+      >
+        <Table sx={{ minWidth: 650, ...tableSx }} aria-label="result analysis">
           <TableHead>
             <TableRow>
               <TableCell align="left">Exam</TableCell>
@@ -181,6 +191,9 @@ export const StudentListRA = ({ students, exam, class: classe, subject }) => {
           </TableBody>
         </Table>
       </TableContainer>
+      {showReportButton && subject && subject !== "ALL" && (
+        <GenerateReportButton classe={classe} subject={subject} />
+      )}
     </>
   );
 };
