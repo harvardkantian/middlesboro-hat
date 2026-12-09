@@ -5,6 +5,8 @@ import {
   Checkbox,
   Collapse,
   Paper,
+  MenuItem,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -510,7 +512,11 @@ export const StudentListConsolidatedPB_ = ({
   );
 };
 
-export const StudentConsolidatedMT = ({ students, exam, class: classe }) => {
+export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, class: classe }) => {
+  const { request } = useRequest();
+  const [disciplineDrafts, setDisciplineDrafts] = useState({});
+  const [disciplineError, setDisciplineError] = useState("");
+  const [savingDiscipline, setSavingDiscipline] = useState(false);
   const scholasticSubjects = [
     { subject: "Math", max: 80 },
     { subject: "English", max: 80 },
@@ -622,9 +628,55 @@ export const StudentConsolidatedMT = ({ students, exam, class: classe }) => {
   const visibleStudents = sortStudentsByRollNo(
     students.filter((student) => student.class_div?.division === classe),
   );
+  const isClassTeacher = String(profile?.class_tr || "").replace("-", "") ===
+    `${visibleStudents[0]?.class_div?.grade ?? ""}${classe ?? ""}`;
+  const disciplineScore = (student) => getScore(student, "Discipline");
+  const hasDisciplineChanges = Object.keys(disciplineDrafts).some((id) =>
+    String(disciplineDrafts[id]) !== String(disciplineScore(visibleStudents.find((student) => String(student.id) === id))),
+  );
+  const saveDisciplineMarks = async () => {
+    if (visibleStudents.some((student) => {
+      const value = disciplineDrafts[student.id] ?? disciplineScore(student);
+      return !Number.isInteger(Number(value)) || Number(value) < 1 || Number(value) > 5;
+    })) {
+      setDisciplineError("Choose a Discipline grade from 1 to 5 for every student before saving.");
+      return;
+    }
+    setSavingDiscipline(true);
+    setDisciplineError("");
+    try {
+      const grades = visibleStudents.map((student) => ({
+        studentId: student.id,
+        score: Number(disciplineDrafts[student.id] ?? disciplineScore(student)),
+      }));
+      await request("post", "/api/discipline/marks", { grades });
+      setStudents((current) => current.map((student) => {
+        const score = grades.find((grade) => grade.studentId === student.id)?.score;
+        if (score === undefined) return student;
+        const marks = [...(student.marks || [])];
+        const markIndex = marks.findIndex((mark) => mark.exam?.abbreviation === "MT" && mark.subject?.sub === "Discipline");
+        if (markIndex < 0) marks.push({ exam: { abbreviation: "MT" }, subject: { sub: "Discipline" }, score });
+        else marks[markIndex] = { ...marks[markIndex], score };
+        return { ...student, marks };
+      }));
+      setDisciplineDrafts({});
+    } catch (error) {
+      setDisciplineError(error.response?.data?.Error || "Could not save Discipline marks.");
+    } finally {
+      setSavingDiscipline(false);
+    }
+  };
 
   return (
     <>
+      {isClassTeacher && (
+        <>
+          {disciplineError && <Alert severity="error" sx={{ mb: 1 }}>{disciplineError}</Alert>}
+          <Button variant="contained" sx={{ mb: 1 }} disabled={!hasDisciplineChanges || savingDiscipline} onClick={saveDisciplineMarks}>
+            {savingDiscipline ? "Saving…" : "Save Discipline Marks"}
+          </Button>
+        </>
+      )}
       <TableContainer component={Paper}>
         <Table sx={{ minWidth: 650 }} aria-label="MT consolidated marks">
           <TableHead>
@@ -637,6 +689,7 @@ export const StudentConsolidatedMT = ({ students, exam, class: classe }) => {
               </TableCell>
               <TableCell rowSpan={2}>Surname</TableCell>
               <TableCell rowSpan={2}>First Name</TableCell>
+              <TableCell rowSpan={3} align="center">Discipline/5</TableCell>
               {scholasticSubjects.map(({ subject }) => (
                 <TableCell key={subject} align="center" colSpan={3}>
                   Mid Term
@@ -701,6 +754,14 @@ export const StudentConsolidatedMT = ({ students, exam, class: classe }) => {
                 <TableCell align="center">{student.roll_no}</TableCell>
                 <TableCell>{student.first_name}</TableCell>
                 <TableCell>{student.surname}</TableCell>
+                <TableCell align="center">
+                  {isClassTeacher ? (
+                    <Select size="small" displayEmpty value={disciplineDrafts[student.id] ?? (Number(disciplineScore(student)) >= 1 && Number(disciplineScore(student)) <= 5 ? Number(disciplineScore(student)) : "")} onChange={(event) => setDisciplineDrafts((drafts) => ({ ...drafts, [student.id]: event.target.value }))}>
+                      <MenuItem value=""><em>Select</em></MenuItem>
+                      {[1, 2, 3, 4, 5].map((score) => <MenuItem key={score} value={score}>{score}</MenuItem>)}
+                    </Select>
+                  ) : printableScore(disciplineScore(student))}
+                </TableCell>
                 {scholasticSubjects.flatMap(({ subject, max }) => {
                   const score = getScore(student, subject);
                   const numericScore = Number(score);
@@ -1418,7 +1479,7 @@ export const StudentListConsolidated = ({ refreshKey = 0 }) => {
     return (
       <StudentSelectionProvider students={students} setStudents={setStudents}>
         <StudentConsolidatedMT
-          {...{ students, exam, profile, class: classe }}
+          {...{ students, setStudents, exam, profile, class: classe }}
         />
       </StudentSelectionProvider>
     );

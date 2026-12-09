@@ -441,6 +441,18 @@ class HandleStudentsData(APIView):
                         )
                     )
 
+                discipline_subject = subject_map.get("Discipline")
+                midterm_exam = exam_map.get("MT")
+                if discipline_subject and midterm_exam:
+                    all_marks.append(
+                        Mark(
+                            student=student,
+                            subject=discipline_subject,
+                            exam=midterm_exam,
+                            score=1000,
+                        )
+                    )
+
             # ---------------------------------------
             # Save marks in batches
             # ---------------------------------------
@@ -481,6 +493,57 @@ class HandleStudentsSubjectList(APIView):
         )
         serialize = self.serializer_class(students, many=True)
         return Response(serialize.data, status=status.HTTP_200_OK)
+
+
+class HandleDisciplineMarks(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        teacher = Teacher.objects.select_related("class_tr").filter(
+            user=request.user,
+            class_tr__isnull=False,
+        ).first()
+        if teacher is None:
+            return Response(
+                {"Error": "Only a class teacher can enter discipline marks."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        grades = request.data.get("grades")
+        if not isinstance(grades, list) or not grades:
+            return Response({"Error": "No discipline marks were provided."}, status=status.HTTP_400_BAD_REQUEST)
+
+        discipline = Subject.objects.filter(sub="Discipline").first()
+        midterms = Exam.objects.filter(abbreviation="MT").first()
+        if discipline is None or midterms is None:
+            return Response({"Error": "Discipline midterm marks are not configured."}, status=status.HTTP_400_BAD_REQUEST)
+
+        student_ids = [entry.get("studentId") for entry in grades if isinstance(entry, dict)]
+        if len(student_ids) != len(grades) or len(student_ids) != len(set(student_ids)):
+            return Response({"Error": "Invalid student list."}, status=status.HTTP_400_BAD_REQUEST)
+        if not all(isinstance(entry.get("score"), int) and 1 <= entry["score"] <= 5 for entry in grades):
+            return Response({"Error": "Discipline grades must be from 1 to 5."}, status=status.HTTP_400_BAD_REQUEST)
+
+        students = list(Student.objects.filter(id__in=student_ids).select_related("class_div"))
+        if len(students) != len(student_ids) or any(
+            student.class_div_id != teacher.class_tr_id for student in students
+        ):
+            return Response(
+                {"Error": "You can only enter discipline marks for your class."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        scores_by_student = {entry["studentId"]: entry["score"] for entry in grades}
+        with transaction.atomic():
+            for student in students:
+                Mark.objects.update_or_create(
+                    student=student,
+                    exam=midterms,
+                    subject=discipline,
+                    defaults={"score": scores_by_student[student.id]},
+                )
+
+        return Response({"updated": len(students)}, status=status.HTTP_200_OK)
 
 
 class HandleStudentDetail(APIView):

@@ -37,6 +37,10 @@ const Dropdown = () => {
             label: `${cls.grade}${cls.division}`,
           })),
         );
+    if (profile?.class_tr) {
+      const [grade, division] = String(profile.class_tr).split("-");
+      if (grade && division) options.push({ value: division, label: `${grade}${division}` });
+    }
     return [...new Map(options.map((option) => [option.value, option])).values()];
   }, [profile]);
   const classOptionsKey = classOptions.map((option) => option.value).join(",");
@@ -94,8 +98,10 @@ const Dropdown = () => {
         (item) => !coScholasticSubjectCodes.has(item.subject?.sub),
       )
     : filteredSubjects;
+  const teacherClassDivision = String(profile?.class_tr || "").split("-")[1];
   const canSelectAll =
-    profile?.class_tr?.division?.toUpperCase() === classValue?.toUpperCase();
+    profile?.role === "Administrator" ||
+    teacherClassDivision?.toUpperCase() === classValue?.toUpperCase();
   const allSubjectOption = { subject: { sub: "ALL" } };
   const subjectOptions = canSelectAll
     ? [allSubjectOption, ...subjectsForExam]

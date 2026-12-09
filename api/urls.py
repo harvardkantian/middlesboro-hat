@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import HandleTeacher, HandleTeacherIndividual, LoginView, CSRFView, LogoutView, MeView, HandleStudentsData, HandleStudentsSubjectList, HandleStudentDetail, HandleStudentUpdate, HandleStudentBulkDelete, UpdateMarkView
+from .views import HandleTeacher, HandleTeacherIndividual, LoginView, CSRFView, LogoutView, MeView, HandleStudentsData, HandleStudentsSubjectList, HandleStudentDetail, HandleStudentUpdate, HandleStudentBulkDelete, UpdateMarkView, HandleDisciplineMarks
 
 urlpatterns = [
     path('teacher/', HandleTeacher.as_view()),
@@ -15,4 +15,5 @@ urlpatterns = [
     path('student/update/', HandleStudentUpdate.as_view()),
     path('student/bulk-delete/', HandleStudentBulkDelete.as_view()),
     path('mark/update/', UpdateMarkView.as_view()),
+    path('discipline/marks/', HandleDisciplineMarks.as_view()),
 ]
