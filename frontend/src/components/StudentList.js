@@ -17,6 +17,7 @@ import {
   TextField,
 } from "@mui/material";
 import { useEffect, useState } from "react";
+import React from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useRequest } from "../hooks/useRequest";
 import NumberField from "./NumberField";
@@ -65,6 +66,8 @@ export const getCoScholasticGrade = (average) => {
   return "E";
 };
 
+const editableScore = (score) => [1000, -1000, 500].includes(Number(score)) ? 0 : (score ?? "");
+
 export const StudentListConsolidatedPT_ = ({
   students,
   setStudents,
@@ -72,6 +75,10 @@ export const StudentListConsolidatedPT_ = ({
   profile,
   class: classe,
 }) => {
+  const { request } = useRequest();
+  const [editing, setEditing] = useState(false);
+  const [drafts, setDrafts] = useState({});
+  const [saveError, setSaveError] = useState("");
   const scholasticSubjects = [
     "Math",
     "English",
@@ -88,32 +95,39 @@ export const StudentListConsolidatedPT_ = ({
   const visibleStudents = sortStudentsByRollNo(
     students.filter((student) => isStudentInClass(student, classe)),
   );
+  const saveChanges = async () => {
+    try {
+      const changed = Object.entries(drafts).filter(([key, score]) => {
+        const [studentId, subject] = key.split(":");
+        const mark = visibleStudents.find((student) => String(student.id) === studentId)?.marks?.find((item) => item.exam?.abbreviation === exam && item.subject?.sub === subject);
+        return mark && Number(score) !== Number(editableScore(mark.score));
+      });
+      for (const [key, score] of changed) {
+        const [studentId, subject] = key.split(":");
+        await request("post", "/api/mark/update", { exam, subject: { sub: subject }, marks: [{ studentId: Number(studentId), score: Number(score) }] });
+      }
+      const refreshed = await request("get", "/api/student");
+      setStudents(refreshed.data); setDrafts({}); setEditing(false); setSaveError("");
+    } catch (error) { setSaveError(error.response?.data?.Error || "Could not save marks."); }
+  };
 
   return (
     <>
+      {profile?.role === "Administrator" && <ButtonGroup sx={{ mb: 1 }}><Button onClick={() => { setEditing((value) => !value); setDrafts({}); }}>{editing ? "Cancel" : "Edit marks"}</Button>{editing && <Button variant="contained" onClick={saveChanges}>Save changes</Button>}</ButtonGroup>}
+      {saveError && <Alert severity="error">{saveError}</Alert>}
       <TableContainer component={Paper}>
-        <Table sx={{ minWidth: 650 }} aria-label="simple table">
+        <Table sx={{ minWidth: editing ? 2200 : 650, tableLayout: editing ? "fixed" : "auto" }} aria-label="simple table">
           <TableHead>
             <TableRow>
               <TableCell padding="checkbox">
                 <StudentSelectAllCheckbox students={visibleStudents} />
               </TableCell>
-              {isCombinedClass(classe) && <TableCell align="center">Class</TableCell>}
-              <TableCell align="center">R No</TableCell>
-              <TableCell align="left">Surname</TableCell>
-              <TableCell align="left">First Name</TableCell>
+              {isCombinedClass(classe) && <TableCell align="center" sx={editing ? { width: 72 } : undefined}>Class</TableCell>}
+              <TableCell align="center" sx={editing ? { width: 72 } : undefined}>R No</TableCell>
+              <TableCell align="left" sx={editing ? { width: 150, minWidth: 150 } : undefined}>Surname</TableCell>
+              <TableCell align="left" sx={editing ? { width: 150, minWidth: 150 } : undefined}>First Name</TableCell>
               <>
-                <TableCell align="left">Math</TableCell>
-                <TableCell align="left">English</TableCell>
-                <TableCell align="left">Hindi</TableCell>
-                <TableCell align="left">Sci</TableCell>
-                <TableCell align="left">French</TableCell>
-                <TableCell align="left">SS</TableCell>
-                <TableCell align="left">HS</TableCell>
-                <TableCell align="left">Painting</TableCell>
-                <TableCell align="left">HC</TableCell>
-                <TableCell align="left">AI</TableCell>
-                <TableCell align="left">IT</TableCell>
+                {scholasticSubjects.map((subject) => <TableCell key={subject} align="left" colSpan={editing ? 2 : 1} sx={editing ? { width: 160, minWidth: 160 } : undefined}>{subject}</TableCell>)}
               </>
             </TableRow>
           </TableHead>
@@ -136,9 +150,9 @@ export const StudentListConsolidatedPT_ = ({
                 {isCombinedClass(classe) && (
                   <TableCell align="center">{student.class_div?.grade}{student.class_div?.division}</TableCell>
                 )}
-                <TableCell align="center">{student.roll_no}</TableCell>
-                <TableCell align="left">{student.first_name}</TableCell>
-                <TableCell align="left">{student.surname}</TableCell>
+                <TableCell align="center" sx={editing ? { width: 72 } : undefined}>{student.roll_no}</TableCell>
+                <TableCell align="left" sx={editing ? { width: 150, minWidth: 150 } : undefined}>{student.surname}</TableCell>
+                <TableCell align="left" sx={editing ? { width: 150, minWidth: 150 } : undefined}>{student.first_name}</TableCell>
                 {console.log(student.marks, "stevavane")}
                 {scholasticSubjects.map((sub) => {
                   console.log(
@@ -152,10 +166,11 @@ export const StudentListConsolidatedPT_ = ({
                   const score = student.marks.filter(
                     (mark) =>
                       mark.exam.abbreviation == exam && mark.subject.sub == sub,
-                  )[0].score;
+                  )[0]?.score;
+                  const value = drafts[`${student.id}:${sub}`] ?? editableScore(score);
                   return (
-                    <TableCell>
-                      {score == 1000
+                    <TableCell key={`${student.id}-${sub}`} colSpan={editing ? 2 : 1} sx={editing ? { width: 160, minWidth: 160 } : undefined}>
+                      {editing ? <TextField fullWidth size="small" type="number" value={value} onChange={(event) => setDrafts((current) => ({ ...current, [`${student.id}:${sub}`]: event.target.value }))} /> : score == 1000
                         ? "✅"
                         : score == -1000
                           ? "N/A"
@@ -350,6 +365,10 @@ export const StudentListConsolidatedPB_ = ({
   profile,
   class: classe,
 }) => {
+  const { request } = useRequest();
+  const [editing, setEditing] = useState(false);
+  const [drafts, setDrafts] = useState({});
+  const [saveError, setSaveError] = useState("");
   const scholasticSubjects = [
     "Math",
     "English",
@@ -366,9 +385,22 @@ export const StudentListConsolidatedPB_ = ({
   const visibleStudents = sortStudentsByRollNo(
     students.filter((student) => isStudentInClass(student, classe)),
   );
+  const saveChanges = async () => {
+    try {
+      for (const [key, score] of Object.entries(drafts)) {
+        const [studentId, subject] = key.split(":");
+        const old = visibleStudents.find((student) => String(student.id) === studentId)?.marks?.find((mark) => mark.exam?.abbreviation === exam && mark.subject?.sub === subject)?.score;
+        if (old !== undefined && Number(old) !== Number(score)) await request("post", "/api/mark/update", { exam, subject: { sub: subject }, marks: [{ studentId: Number(studentId), score: Number(score) }] });
+      }
+      const refreshed = await request("get", "/api/student");
+      setStudents(refreshed.data); setDrafts({}); setEditing(false); setSaveError("");
+    } catch (error) { setSaveError(error.response?.data?.Error || "Could not save marks."); }
+  };
 
   return (
     <>
+      {profile?.role === "Administrator" && <ButtonGroup sx={{ mb: 1 }}><Button onClick={() => { setEditing((value) => !value); setDrafts({}); }}>{editing ? "Cancel" : "Edit marks"}</Button>{editing && <Button variant="contained" onClick={saveChanges}>Save changes</Button>}</ButtonGroup>}
+      {saveError && <Alert severity="error">{saveError}</Alert>}
       <TableContainer component={Paper}>
         <Table sx={{ minWidth: 650 }} aria-label="simple table">
           <TableHead>
@@ -382,38 +414,27 @@ export const StudentListConsolidatedPB_ = ({
               <TableCell align="left">First Name</TableCell>
               <>
                 <TableCell align="left">Math/80</TableCell>
-                <TableCell align="left">Math/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">Math/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">English/80</TableCell>
-                <TableCell align="left">English/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">English/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">Hindi/80</TableCell>
-                <TableCell align="left">Hindi/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">Hindi/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">Sci/80</TableCell>
-                <TableCell align="left">Sci/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">Sci/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">French/80</TableCell>
-                <TableCell align="left">French/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">French/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">SS/80</TableCell>
-                <TableCell align="left">SS/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">SS/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">HS/70</TableCell>
-                <TableCell align="left">HS/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">HS/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">IT/50</TableCell>
-                <TableCell align="left">IT/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">IT/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">AI/50</TableCell>
-                <TableCell align="left">AI/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">AI/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">HC/50</TableCell>
-                <TableCell align="left">HC/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">HC/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">Painting/30</TableCell>
-                <TableCell align="left">Painting/100</TableCell>
-                <TableCell align="left">Grade</TableCell>
+                {!editing && <><TableCell align="left">Painting/100</TableCell><TableCell align="left">Grade</TableCell></>}
                 <TableCell align="left">Total</TableCell>
                 <TableCell align="left">Percentage</TableCell>
               </>
@@ -451,14 +472,15 @@ export const StudentListConsolidatedPB_ = ({
                     ),
                     "oasises",
                   );
-                  const score = student.marks.filter(
+                  const mark = student.marks.find((mark) => mark.exam.abbreviation === exam && mark.subject.sub === sub);
+                  const score = drafts[`${student.id}:${sub}`] ?? student.marks.filter(
                     (mark) =>
                       mark.exam.abbreviation == exam && mark.subject.sub == sub,
-                  )[0].score;
+                  )[0]?.score ?? "";
                   return (
-                    <>
+                    <React.Fragment key={`${student.id}-${sub}`}>
                       <TableCell>
-                        {score == 1000
+                        {editing ? <TextField size="small" type="number" value={score} onChange={(event) => setDrafts((current) => ({ ...current, [`${student.id}:${sub}`]: event.target.value }))} /> : score == 1000
                           ? "✅"
                           : score == -1000
                             ? "N/A"
@@ -466,7 +488,7 @@ export const StudentListConsolidatedPB_ = ({
                               ? "ab"
                               : score}
                       </TableCell>
-                      <TableCell>
+                      {!editing && <><TableCell>
                         {score == 1000
                           ? "✅"
                           : score == -1000
@@ -479,7 +501,8 @@ export const StudentListConsolidatedPB_ = ({
                                 ).toFixed(1)}
                       </TableCell>
                       <TableCell>L</TableCell>
-                    </>
+                      </>}
+                    </React.Fragment>
                   );
                 })}
                 {(() => {
@@ -521,6 +544,9 @@ export const StudentListConsolidatedPB_ = ({
 
 export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, class: classe }) => {
   const { request } = useRequest();
+  const [adminEditing, setAdminEditing] = useState(false);
+  const [adminDrafts, setAdminDrafts] = useState({});
+  const [adminSaveError, setAdminSaveError] = useState("");
   const [disciplineDrafts, setDisciplineDrafts] = useState({});
   const [disciplineError, setDisciplineError] = useState("");
   const [savingDiscipline, setSavingDiscipline] = useState(false);
@@ -635,6 +661,17 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
   const visibleStudents = sortStudentsByRollNo(
     students.filter((student) => isStudentInClass(student, classe)),
   );
+  const markFor = (student, examCode, subject) => student.marks?.find((mark) => mark.exam?.abbreviation === examCode && mark.subject?.sub === subject);
+  const saveAdminMarks = async () => {
+    try {
+      for (const [markId, score] of Object.entries(adminDrafts)) {
+        const mark = visibleStudents.flatMap((student) => student.marks || []).find((item) => String(item.id) === markId);
+        if (mark && Number(score) !== Number(editableScore(mark.score))) await request("post", "/api/mark/update", { exam: mark.exam.abbreviation, subject: mark.subject, marks: [{ studentId: mark.student, score: Number(score) }] });
+      }
+      const refreshed = await request("get", "/api/student");
+      setStudents(refreshed.data); setAdminDrafts({}); setAdminEditing(false); setAdminSaveError("");
+    } catch (error) { setAdminSaveError(error.response?.data?.Error || "Could not save marks."); }
+  };
   const isClassTeacher = String(profile?.class_tr || "").replace("-", "") ===
     `${visibleStudents[0]?.class_div?.grade ?? ""}${classe ?? ""}`;
   const disciplineScore = (student) => getScore(student, "Discipline");
@@ -676,6 +713,8 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
 
   return (
     <>
+      {String(profile?.role || "").trim().toLowerCase() === "administrator" && <ButtonGroup sx={{ mb: 1 }}><Button onClick={() => { setAdminEditing((value) => !value); setAdminDrafts({}); }}>{adminEditing ? "Cancel" : "Edit marks"}</Button>{adminEditing && <Button variant="contained" onClick={saveAdminMarks}>Save changes</Button>}</ButtonGroup>}
+      {adminSaveError && <Alert severity="error" sx={{ mb: 1 }}>{adminSaveError}</Alert>}
       {isClassTeacher && (
         <>
           {disciplineError && <Alert severity="error" sx={{ mb: 1 }}>{disciplineError}</Alert>}
@@ -736,7 +775,7 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                 <TableCell
                   key={title}
                   align="center"
-                  colSpan={subjects.length + 1}
+                  colSpan={subjects.length + (adminEditing ? 0 : 1)}
                 >
                   Co Scholastic Assessment
                 </TableCell>
@@ -753,7 +792,7 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                 <TableCell
                   key={title}
                   align="center"
-                  colSpan={subjects.length + 1}
+                  colSpan={subjects.length + (adminEditing ? 0 : 1)}
                 >
                   {title}
                 </TableCell>
@@ -761,13 +800,13 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
             </TableRow>
             <TableRow>
               {scholasticSubjects.flatMap(({ subject, max }) => [
-                <TableCell key={`${subject}-raw`} className="subject-start" align="center">
+                <TableCell key={`${subject}-raw`} className="subject-start" align="center" colSpan={adminEditing ? 3 : 1}>
                   Marks
                 </TableCell>,
-                <TableCell key={`${subject}-100`} align="center">
+                !adminEditing && <TableCell key={`${subject}-100`} align="center">
                   Marks/100
                 </TableCell>,
-                <TableCell key={`${subject}-grade`} className="subject-end" align="center">
+                !adminEditing && <TableCell key={`${subject}-grade`} className="subject-end" align="center">
                   Grade
                 </TableCell>,
               ])}
@@ -777,7 +816,7 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                     {subject}/5
                   </TableCell>
                 )),
-                <TableCell key={`${title}-average`} align="center">
+                !adminEditing && <TableCell key={`${title}-average`} align="center">
                   Grade
                 </TableCell>,
               ])}
@@ -809,12 +848,14 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                   return [
                     <TableCell
                       key={`${subject}-raw`}
+                      colSpan={adminEditing ? 3 : 1}
                       className="subject-start"
                       align="center"
                       sx={{ color: lowMark ? "error.main" : "inherit" }}
                     >
-                      {rawScore(score)}
+                      {adminEditing ? (() => { const mark = markFor(student, exam, subject); const value = mark ? (adminDrafts[mark.id] ?? editableScore(mark.score)) : ""; return <TextField fullWidth size="small" type="number" value={value} onChange={(event) => mark && setAdminDrafts((drafts) => ({ ...drafts, [mark.id]: event.target.value }))} inputProps={{ min: 0, max }} />; })() : rawScore(score)}
                     </TableCell>,
+                    ...(!adminEditing ? [
                     <TableCell
                       key={`${subject}-100`}
                       align="center"
@@ -832,6 +873,7 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                     >
                       {getCohortGrade(student, subject)}
                     </TableCell>,
+                    ] : []),
                   ];
                 })}
                 {groupedSubjects.flatMap(({ title, subjects }) => [
@@ -848,10 +890,10 @@ export const StudentConsolidatedMT = ({ students, setStudents, exam, profile, cl
                           : "inherit",
                       }}
                     >
-                      {printableScore(getCoScholasticScore(student, subject))}
+                      {adminEditing ? (() => { const mark = markFor(student, "SP", subject) || markFor(student, "SE", subject); const value = mark ? (adminDrafts[mark.id] ?? editableScore(mark.score)) : ""; return <TextField size="small" type="number" value={value} onChange={(event) => mark && setAdminDrafts((drafts) => ({ ...drafts, [mark.id]: event.target.value }))} inputProps={{ min: 0, max: 5 }} />; })() : printableScore(getCoScholasticScore(student, subject))}
                     </TableCell>
                   )),
-                  <TableCell
+                  !adminEditing && <TableCell
                     key={`${title}-average`}
                     align="center"
                     sx={{
